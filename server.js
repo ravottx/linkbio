@@ -29,24 +29,21 @@ function requireAuth(req, res, next) {
 // ── Register ─────────────────────────────────────────────────────────────────
 app.post('/api/register', async (req, res) => {
   const { email, password, slug } = req.body;
-
   if (!email || !password || !slug)
     return res.status(400).json({ error: 'email, password, and slug are required' });
-
   if (!/^[a-z0-9_-]{2,30}$/.test(slug))
     return res.status(400).json({ error: 'Slug must be 2–30 chars: lowercase letters, numbers, - or _' });
-
-  if (db.slugExists.get(slug))
+  if (await db.slugExists(slug))
     return res.status(409).json({ error: 'That slug is already taken' });
 
   const hash = await bcrypt.hash(password, 10);
   try {
-    const result = db.createUser.run(email, hash, slug);
-    const token = jwt.sign({ id: result.lastInsertRowid, slug }, JWT_SECRET, { expiresIn: '30d' });
+    const user = await db.createUser(email, hash, slug);
+    const token = jwt.sign({ id: user.id, slug }, JWT_SECRET, { expiresIn: '30d' });
     res.cookie(COOKIE_NAME, token, { httpOnly: true, sameSite: 'lax', maxAge: 30 * 86400 * 1000 });
     res.json({ slug });
   } catch (e) {
-    if (e.message.includes('UNIQUE')) return res.status(409).json({ error: 'Email already registered' });
+    if (e.code === '23505') return res.status(409).json({ error: 'Email already registered' });
     res.status(500).json({ error: 'Server error' });
   }
 });
@@ -54,7 +51,7 @@ app.post('/api/register', async (req, res) => {
 // ── Login ────────────────────────────────────────────────────────────────────
 app.post('/api/login', async (req, res) => {
   const { email, password } = req.body;
-  const user = db.getUserByEmail.get(email);
+  const user = await db.getUserByEmail(email);
   if (!user || !(await bcrypt.compare(password, user.password_hash)))
     return res.status(401).json({ error: 'Invalid email or password' });
 
@@ -70,18 +67,18 @@ app.post('/api/logout', (req, res) => {
 });
 
 // ── Get my profile ───────────────────────────────────────────────────────────
-app.get('/api/me', requireAuth, (req, res) => {
-  const user = db.getUserById.get(req.user.id);
+app.get('/api/me', requireAuth, async (req, res) => {
+  const user = await db.getUserById(req.user.id);
   if (!user) return res.status(404).json({ error: 'User not found' });
-  const links = db.getLinks.all(user.id);
+  const links = await db.getLinks(user.id);
   res.json({ name: user.name, bio: user.bio, photo: user.photo, slug: user.slug, email: user.email, links });
 });
 
 // ── Update my profile ────────────────────────────────────────────────────────
-app.put('/api/me', requireAuth, (req, res) => {
+app.put('/api/me', requireAuth, async (req, res) => {
   const { name, bio, photo, links } = req.body;
-  db.updateProfile.run(name || '', bio || '', photo || '', req.user.id);
-  if (Array.isArray(links)) db.setLinks(req.user.id, links);
+  await db.updateProfile(name || '', bio || '', photo || '', req.user.id);
+  if (Array.isArray(links)) await db.setLinks(req.user.id, links);
   res.json({ ok: true });
 });
 
@@ -91,18 +88,18 @@ app.get('/app', (req, res) => {
 });
 
 // ── Public profile ────────────────────────────────────────────────────────────
-app.get('/:slug', (req, res) => {
+app.get('/:slug', async (req, res) => {
   const { slug } = req.params;
   if (['api', 'app', 'favicon.ico'].includes(slug)) return res.status(404).send('Not found');
 
-  const user = db.getUserBySlug.get(slug);
+  const user = await db.getUserBySlug(slug);
   if (!user) return res.status(404).send(`
     <html><body style="font-family:sans-serif;text-align:center;padding:80px;background:#0f0f0f;color:#888">
       <h2>Profile not found</h2><p>/${slug} doesn't exist.</p>
     </body></html>
   `);
 
-  const links = db.getLinks.all(user.id);
+  const links = await db.getLinks(user.id);
 
   const linkHTML = links.map(l => `
     <a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" class="link-btn">${esc(l.label)}</a>
@@ -152,4 +149,6 @@ function esc(str) {
     .replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-app.listen(PORT, () => console.log(`☕ Java running → http://localhost:${PORT}`));
+db.init()
+  .then(() => app.listen(PORT, () => console.log(`☕ Java running → http://localhost:${PORT}`)))
+  .catch(err => { console.error('DB init failed:', err); process.exit(1); });
