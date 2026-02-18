@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Link in Bio</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f0f;
+      --card: #1a1a1a;
+      --border: #2a2a2a;
+      --accent: #7c3aed;
+      --accent-light: #a78bfa;
+      --text: #f5f5f5;
+      --muted: #888;
+      --radius: 14px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 80px;
+    }
+
+    /* ── Profile ── */
+    .profile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 32px;
+      text-align: center;
+    }
+
+    .avatar-wrap {
+      position: relative;
+      width: 96px;
+      height: 96px;
+    }
+
+    .avatar {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid var(--accent);
+      background: var(--card);
+    }
+
+    .avatar-placeholder {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 3px solid var(--accent);
+      background: var(--card);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      color: var(--muted);
+    }
+
+    .profile-name {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .profile-bio {
+      font-size: 0.9rem;
+      color: var(--muted);
+      max-width: 280px;
+      line-height: 1.5;
+    }
+
+    /* ── Links ── */
+    .links {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .link-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 16px 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      cursor: pointer;
+    }
+
+    .link-btn:hover {
+      background: #222;
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .link-btn:active {
+      transform: translateY(0);
+    }
+
+    /* ── Edit button ── */
+    .edit-toggle {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      padding: 12px 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(124, 58, 237, 0.4);
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .edit-toggle:hover { background: #6d28d9; transform: scale(1.05); }
+
+    /* ── Edit Panel ── */
+    .edit-panel {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .edit-panel.open { display: flex; }
+
+    .edit-sheet {
+      background: #111;
+      border: 1px solid var(--border);
+      border-radius: 20px 20px 0 0;
+      width: 100%;
+      max-width: 540px;
+      padding: 24px 20px 40px;
+      max-height: 90vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .edit-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .edit-header h2 { font-size: 1.1rem; font-weight: 700; }
+
+    .close-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"], input[type="url"], textarea {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus,
+    input[type="url"]:focus,
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea { resize: vertical; min-height: 72px; }
+
+    .section-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    .link-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .link-row input { flex: 1; }
+
+    .remove-btn {
+      background: #2a1010;
+      border: 1px solid #4a1010;
+      color: #f87171;
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .remove-btn:hover { background: #3a1010; }
+
+    .add-link-btn {
+      background: transparent;
+      border: 1px dashed var(--border);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      width: 100%;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .add-link-btn:hover { border-color: var(--accent); color: var(--accent-light); }
+
+    .save-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.15s;
+    }
+
+    .save-btn:hover { background: #6d28d9; }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 20px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Profile -->
+  <div class="profile">
+    <div class="avatar-wrap" id="avatarWrap">
+      <div class="avatar-placeholder" id="avatarPlaceholder">☕</div>
+    </div>
+    <div class="profile-name" id="displayName">Your Name</div>
+    <div class="profile-bio" id="displayBio">Your bio goes here</div>
+  </div>
+
+  <!-- Links -->
+  <div class="links" id="linkList">
+    <div class="empty-state" id="emptyState">No links yet — hit Edit to add some.</div>
+  </div>
+
+  <!-- Edit toggle -->
+  <button class="edit-toggle" onclick="openPanel()">✏️ Edit</button>
+
+  <!-- Edit panel -->
+  <div class="edit-panel" id="editPanel">
+    <div class="edit-sheet">
+      <div class="edit-header">
+        <h2>Edit Profile</h2>
+        <button class="close-btn" onclick="closePanel()">✕</button>
+      </div>
+
+      <div>
+        <label>Name</label>
+        <input type="text" id="inputName" placeholder="Your name" />
+      </div>
+
+      <div>
+        <label>Bio</label>
+        <textarea id="inputBio" placeholder="Short bio or tagline"></textarea>
+      </div>
+
+      <div>
+        <label>Photo URL</label>
+        <input type="url" id="inputPhoto" placeholder="https://example.com/photo.jpg" />
+      </div>
+
+      <div class="section-title">Links</div>
+
+      <div id="linkInputs"></div>
+
+      <button class="add-link-btn" onclick="addLinkRow()">+ Add link</button>
+
+      <button class="save-btn" onclick="save()">Save</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'linkinbio_data';
+
+    let data = {
+      name: '',
+      bio: '',
+      photo: '',
+      links: []
+    };
+
+    function load() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try { data = JSON.parse(raw); } catch(e) {}
+      }
+      render();
+    }
+
+    function save() {
+      data.name = document.getElementById('inputName').value.trim();
+      data.bio = document.getElementById('inputBio').value.trim();
+      data.photo = document.getElementById('inputPhoto').value.trim();
+
+      const rows = document.querySelectorAll('.link-row');
+      data.links = [];
+      rows.forEach(row => {
+        const label = row.querySelector('.link-label').value.trim();
+        const url = row.querySelector('.link-url').value.trim();
+        if (label && url) data.links.push({ label, url });
+      });
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      render();
+      closePanel();
+    }
+
+    function render() {
+      // Name
+      document.getElementById('displayName').textContent = data.name || 'Your Name';
+      document.title = data.name ? `${data.name} | Links` : 'Link in Bio';
+
+      // Bio
+      document.getElementById('displayBio').textContent = data.bio || 'Your bio goes here';
+
+      // Photo
+      const wrap = document.getElementById('avatarWrap');
+      const placeholder = document.getElementById('avatarPlaceholder');
+      const existing = wrap.querySelector('img');
+      if (data.photo) {
+        if (!existing) {
+          const img = document.createElement('img');
+          img.className = 'avatar';
+          img.alt = data.name || 'Profile photo';
+          wrap.innerHTML = '';
+          wrap.appendChild(img);
+        }
+        wrap.querySelector('img').src = data.photo;
+      } else {
+        wrap.innerHTML = '<div class="avatar-placeholder" id="avatarPlaceholder">☕</div>';
+      }
+
+      // Links
+      const list = document.getElementById('linkList');
+      const empty = document.getElementById('emptyState');
+      const existingBtns = list.querySelectorAll('.link-btn');
+      existingBtns.forEach(b => b.remove());
+
+      if (data.links.length === 0) {
+        if (!document.getElementById('emptyState')) {
+          const e = document.createElement('div');
+          e.className = 'empty-state';
+          e.id = 'emptyState';
+          e.textContent = 'No links yet — hit Edit to add some.';
+          list.appendChild(e);
+        }
+      } else {
+        const empty = document.getElementById('emptyState');
+        if (empty) empty.remove();
+
+        data.links.forEach(link => {
+          const a = document.createElement('a');
+          a.className = 'link-btn';
+          a.href = link.url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.textContent = link.label;
+          list.appendChild(a);
+        });
+      }
+    }
+
+    function openPanel() {
+      document.getElementById('inputName').value = data.name;
+      document.getElementById('inputBio').value = data.bio;
+      document.getElementById('inputPhoto').value = data.photo;
+
+      const container = document.getElementById('linkInputs');
+      container.innerHTML = '';
+      data.links.forEach(link => addLinkRow(link.label, link.url));
+
+      document.getElementById('editPanel').classList.add('open');
+    }
+
+    function closePanel() {
+      document.getElementById('editPanel').classList.remove('open');
+    }
+
+    function addLinkRow(label = '', url = '') {
+      const container = document.getElementById('linkInputs');
+      const row = document.createElement('div');
+      row.className = 'link-row';
+      row.innerHTML = `
+        <input type="text" class="link-label" placeholder="Label (e.g. Twitter)" value="${escHtml(label)}" />
+        <input type="url" class="link-url" placeholder="https://" value="${escHtml(url)}" />
+        <button class="remove-btn" onclick="this.parentElement.remove()">✕</button>
+      `;
+      container.appendChild(row);
+    }
+
+    function escHtml(str) {
+      return str.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    // Close panel on backdrop click
+    document.getElementById('editPanel').addEventListener('click', function(e) {
+      if (e.target === this) closePanel();
+    });
+
+    load();
+  </script>
+</body>
+</html>

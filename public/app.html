@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Edit Profile — LinkInBio</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f0f0f; --card: #1a1a1a; --border: #2a2a2a;
+      --accent: #7c3aed; --accent-light: #a78bfa; --text: #f5f5f5;
+      --muted: #888; --radius: 14px;
+    }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; padding: 40px 16px 80px;
+    }
+
+    /* ── Topbar ── */
+    .topbar {
+      width: 100%; max-width: 540px; display: flex;
+      align-items: center; justify-content: space-between; margin-bottom: 36px;
+    }
+    .topbar-logo { font-size: 1.2rem; font-weight: 800; }
+    .topbar-right { display: flex; gap: 10px; align-items: center; }
+    .view-btn {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted); border-radius: 8px; padding: 7px 14px;
+      font-size: .8rem; font-weight: 600; cursor: pointer; text-decoration: none;
+      transition: border-color .15s, color .15s;
+    }
+    .view-btn:hover { border-color: var(--accent-light); color: var(--accent-light); }
+    .logout-btn {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted); border-radius: 8px; padding: 7px 14px;
+      font-size: .8rem; font-weight: 600; cursor: pointer;
+      transition: border-color .15s, color .15s;
+    }
+    .logout-btn:hover { border-color: #f87171; color: #f87171; }
+
+    /* ── Profile Preview ── */
+    .preview {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 10px; margin-bottom: 36px; text-align: center;
+    }
+    .avatar {
+      width: 80px; height: 80px; border-radius: 50%; object-fit: cover;
+      border: 3px solid var(--accent); background: var(--card);
+    }
+    .avatar-placeholder {
+      width: 80px; height: 80px; border-radius: 50%;
+      border: 3px solid var(--accent); background: var(--card);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 30px; color: var(--muted);
+    }
+    .preview-name { font-size: 1.2rem; font-weight: 700; }
+    .preview-bio { font-size: .85rem; color: var(--muted); max-width: 260px; line-height: 1.5; }
+    .slug-pill {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 4px 12px; font-size: .75rem; color: var(--muted);
+    }
+    .slug-pill span { color: var(--accent-light); }
+
+    /* ── Form ── */
+    .section {
+      width: 100%; max-width: 540px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 24px 20px; margin-bottom: 16px;
+    }
+    .section-header {
+      font-size: .75rem; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .06em; margin-bottom: 16px;
+    }
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+    label { font-size: .75rem; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .05em; display: block; margin-bottom: 6px; }
+    input[type="text"], input[type="url"], input[type="email"], textarea {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); padding: 10px 12px;
+      font-size: .9rem; outline: none; transition: border-color .15s;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 72px; }
+
+    /* ── Links ── */
+    .link-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .link-row input { flex: 1; }
+    .remove-btn {
+      background: #2a1010; border: 1px solid #4a1010; color: #f87171;
+      border-radius: 8px; padding: 10px 12px; cursor: pointer; font-size: .85rem;
+      flex-shrink: 0;
+    }
+    .remove-btn:hover { background: #3a1010; }
+    .add-link-btn {
+      background: transparent; border: 1px dashed var(--border); color: var(--muted);
+      border-radius: 10px; padding: 10px; cursor: pointer; font-size: .85rem;
+      width: 100%; transition: border-color .15s, color .15s; margin-top: 4px;
+    }
+    .add-link-btn:hover { border-color: var(--accent); color: var(--accent-light); }
+
+    /* ── Save ── */
+    .save-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(15,15,15,.9); backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border); padding: 16px;
+      display: flex; justify-content: center;
+    }
+    .save-btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 10px;
+      padding: 14px 48px; font-size: .95rem; font-weight: 700; cursor: pointer;
+      transition: background .15s; max-width: 540px; width: 100%;
+    }
+    .save-btn:hover { background: #6d28d9; }
+    .save-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .toast {
+      position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+      background: #1a2a1a; border: 1px solid #2a4a2a; color: #86efac;
+      border-radius: 10px; padding: 10px 20px; font-size: .85rem; font-weight: 600;
+      opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 200;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <span class="topbar-logo">☕ LinkInBio</span>
+    <div class="topbar-right">
+      <a id="viewLink" href="#" target="_blank" class="view-btn">View page ↗</a>
+      <button class="logout-btn" onclick="logout()">Log out</button>
+    </div>
+  </div>
+
+  <!-- Preview -->
+  <div class="preview">
+    <div id="avatarWrap">
+      <div class="avatar-placeholder">☕</div>
+    </div>
+    <div class="preview-name" id="previewName">Your Name</div>
+    <div class="preview-bio" id="previewBio"></div>
+    <div class="slug-pill">yoursite.com/<span id="previewSlug">…</span></div>
+  </div>
+
+  <!-- Profile section -->
+  <div class="section">
+    <div class="section-header">Profile</div>
+    <div class="field">
+      <label>Name</label>
+      <input type="text" id="inputName" placeholder="Your name" oninput="livePreview()" />
+    </div>
+    <div class="field">
+      <label>Bio</label>
+      <textarea id="inputBio" placeholder="Short bio or tagline" oninput="livePreview()"></textarea>
+    </div>
+    <div class="field">
+      <label>Photo URL</label>
+      <input type="url" id="inputPhoto" placeholder="https://example.com/photo.jpg" oninput="livePreview()" />
+    </div>
+  </div>
+
+  <!-- Links section -->
+  <div class="section">
+    <div class="section-header">Links</div>
+    <div id="linkInputs"></div>
+    <button class="add-link-btn" onclick="addLinkRow()">+ Add link</button>
+  </div>
+
+  <!-- Save bar -->
+  <div class="save-bar">
+    <button class="save-btn" id="saveBtn" onclick="save()">Save changes</button>
+  </div>
+
+  <div class="toast" id="toast">Saved ✓</div>
+
+  <script>
+    let profile = {};
+
+    async function init() {
+      const res = await fetch('/api/me');
+      if (!res.ok) { window.location.href = '/'; return; }
+      profile = await res.json();
+
+      document.getElementById('inputName').value = profile.name || '';
+      document.getElementById('inputBio').value = profile.bio || '';
+      document.getElementById('inputPhoto').value = profile.photo || '';
+      document.getElementById('previewSlug').textContent = profile.slug;
+      document.getElementById('viewLink').href = '/' + profile.slug;
+
+      const container = document.getElementById('linkInputs');
+      container.innerHTML = '';
+      (profile.links || []).forEach(l => addLinkRow(l.label, l.url));
+
+      livePreview();
+    }
+
+    function livePreview() {
+      const name = document.getElementById('inputName').value.trim();
+      const bio = document.getElementById('inputBio').value.trim();
+      const photo = document.getElementById('inputPhoto').value.trim();
+
+      document.getElementById('previewName').textContent = name || 'Your Name';
+      document.getElementById('previewBio').textContent = bio;
+
+      const wrap = document.getElementById('avatarWrap');
+      if (photo) {
+        wrap.innerHTML = `<img class="avatar" src="${escHtml(photo)}" alt="Avatar" onerror="this.style.display='none'" />`;
+      } else {
+        wrap.innerHTML = '<div class="avatar-placeholder">☕</div>';
+      }
+    }
+
+    function addLinkRow(label = '', url = '') {
+      const container = document.getElementById('linkInputs');
+      const row = document.createElement('div');
+      row.className = 'link-row';
+      row.innerHTML = `
+        <input type="text" class="link-label" placeholder="Label (e.g. Twitter)" value="${escHtml(label)}" />
+        <input type="url" class="link-url" placeholder="https://" value="${escHtml(url)}" />
+        <button class="remove-btn" onclick="this.parentElement.remove()">✕</button>
+      `;
+      container.appendChild(row);
+    }
+
+    async function save() {
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+
+      const links = [];
+      document.querySelectorAll('.link-row').forEach(row => {
+        const label = row.querySelector('.link-label').value.trim();
+        const url = row.querySelector('.link-url').value.trim();
+        if (label && url) links.push({ label, url });
+      });
+
+      const res = await fetch('/api/me', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('inputName').value.trim(),
+          bio: document.getElementById('inputBio').value.trim(),
+          photo: document.getElementById('inputPhoto').value.trim(),
+          links
+        })
+      });
+
+      btn.disabled = false;
+      btn.textContent = 'Save changes';
+
+      if (res.ok) {
+        showToast();
+        livePreview();
+      }
+    }
+
+    function showToast() {
+      const t = document.getElementById('toast');
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    async function logout() {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/';
+    }
+
+    function escHtml(str) {
+      return String(str ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;')
+        .replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    init();
+  </script>
+</body>
+</html>
